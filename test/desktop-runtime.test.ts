@@ -129,6 +129,65 @@ test("Windows desktop packaging cross-builds x64 and arm64 with bundled Node and
   assert.doesNotMatch(installer, /UninstallDelete/u)
 })
 
+test("desktop tunnel restart is scoped to the owned tunnel and shares lifecycle synchronization", async () => {
+  const windows = await readFile(join(root, "desktop/windows/Program.cs"), "utf8")
+  const windowsRestart = windows.slice(
+    windows.indexOf("public async Task RestartTunnelAsync()"),
+    windows.indexOf("public async Task SetupTunnelAsync(")
+  )
+  assert.match(windowsRestart, /_maintenanceGate\.WaitAsync\(\)/u)
+  assert.match(windowsRestart, /!_tunnelOwned/u)
+  assert.match(
+    windowsRestart,
+    /StopProcess\(ref _tunnelProcess, ref _tunnelOwned, requireExit: true\)/u
+  )
+  assert.match(windowsRestart, /StartTunnel\(\)/u)
+  assert.doesNotMatch(windowsRestart, /StopCore\(|StartBackend\(|_backendProcess/u)
+  assert.match(
+    windows,
+    /if \(_runtimeRequested && !_lifecycleCancellation\.IsCancellationRequested\) await MaintainRuntimeCoreAsync\(\)/u
+  )
+  assert.match(windows, /cancellation\.Cancel\(\);\s*await _maintenanceGate\.WaitAsync\(\)/u)
+  assert.match(windows, /CreateLinkedTokenSource\(_lifecycleCancellation\.Token\)/u)
+  assert.match(windows, /sample\.Epoch != _snapshotEpoch/u)
+  assert.match(windows, /_supervisor\.TryAcceptSnapshot\(observation, out var restartPending\)/u)
+  assert.match(windows, /_snapshotUpdateInProgress/u)
+
+  const mac = await readFile(join(root, "desktop/macos/OpenChatXApp.swift"), "utf8")
+  const macRestart = mac.slice(
+    mac.indexOf("func restartTunnel(completion:"),
+    mac.indexOf("func setupTunnel(")
+  )
+  assert.match(macRestart, /maintenanceLock\.lock\(\)/u)
+  assert.match(macRestart, /guard tunnelOwned/u)
+  assert.match(macRestart, /requireExit: true/u)
+  assert.match(macRestart, /try startTunnel\(\)/u)
+  assert.match(macRestart, /try restartTunnelCore\(automatic: true\)/u)
+  assert.match(windowsRestart, /await RestartTunnelCoreAsync\(automatic: true\)/u)
+  assert.doesNotMatch(macRestart, /stopCore\(|startBackend\(|backendProcess/u)
+  assert.match(mac, /beginSnapshot\(\)/u)
+  assert.match(mac, /hasTunnelProfile\(allowCached: true\)/u)
+  assert.match(windows, /MaintainAndSnapshotAsync\(\)/u)
+  assert.match(windows, /HasTunnelProfileAsync\(allowCached: true\)/u)
+  assert.match(mac, /shutdownRequested = true[\s\S]*?requestStop\(completion: completion\)/u)
+  assert.match(mac, /pendingStops \+= 1[\s\S]*?lifecycleQueue\.async/u)
+  assert.match(mac, /generation == lifecycleGeneration/u)
+  assert.match(windows, /requested\.ThrowIfCancellationRequested\(\)/u)
+  assert.match(windows, /--_pendingStops == 0 && !_shutdownRequested/u)
+  assert.match(mac, /captureLifecycleOutput\(process, timeout: 3\)/u)
+  assert.match(mac, /O_NONBLOCK/u)
+  assert.doesNotMatch(mac, /readDataToEndOfFile\(\)/u)
+  assert.match(mac, /waitForLifecycleProcess\(process, timeout: 30\)/u)
+  assert.match(mac, /sample\.epoch == snapshotEpoch/u)
+  assert.match(mac, /supervisor\.acceptSnapshot\(snapshot\)/u)
+  assert.match(mac, /completion\(self\.canRunLifecycle\(generation\) \? error : nil\)/u)
+  assert.match(mac, /!self\.terminationPending, let error/u)
+  assert.doesNotMatch(mac, /self\.(?:backend|tunnel)Process = nil/u)
+  assert.match(mac, /return \.terminateLater/u)
+  assert.match(mac, /reply\(toApplicationShouldTerminate: true\)/u)
+  assert.doesNotMatch(mac, /lifecycleQueue\.sync/u)
+})
+
 test("desktop distributable defaults do not copy repository MCP or provider config", async () => {
   const source = await readFile(join(root, "scripts/desktop-macos.ts"), "utf8")
   assert.match(source, /desktop\/runtime-defaults\/mcp-servers\.json/u)
