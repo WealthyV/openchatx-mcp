@@ -164,6 +164,18 @@ Useful links:
 - OpenAI Tunnels settings: https://platform.openai.com/settings/organization/tunnels
 - OpenAI API keys: https://platform.openai.com/settings/organization/api-keys
 
+## Recover an async Subagent receipt across conversations
+
+For scheduled workflows, opt in when dispatching a single-run job:
+
+1. Call `subagent_run` with `mode: "async"` and `recovery: true`.
+2. Save the returned `job_id` and `recovery_token` in a private durable workflow ledger. Treat the token as a secret.
+3. In a subsequent conversation on the same installation, call `subagent_recover` with both values. Only job status, timestamps and reported token usage are returned; prompts, tool results and responses remain conversation-scoped.
+
+Use `terminal: true` to determine whether this harness execution has ended. `running`, `cancel_requested` and `unknown` are not terminal. The local Dashboard can stop a job; query the receipt again to confirm termination. A receipt does not guarantee that external effects have been reversed or that independently launched jobs have stopped. Missing, expired or invalid credentials return unknown. If a runtime restart interrupts a job, its receipt remains unknown rather than claiming successful completion.
+
+Opt-in receipts retain minimal metadata for 30 days from dispatch, independently of transcript retention. The local runtime stores only a hash of the recovery token. Recovery-enabled jobs cannot be steered or retried under the same ID; start a new job for another execution. Existing jobs and ordinary `subagent_get` retain their original conversation isolation. Jobs dispatched without recovery cannot be recovered retroactively.
+
 ## What OpenChatX gives ChatGPT
 
 | Feature | What it does |

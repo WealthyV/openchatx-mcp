@@ -22,6 +22,7 @@ import { createAgentObserver } from "../src/agent/observer.js"
 import { installToolRegistrationBoundary } from "../src/mcp/tool-registration-boundary.js"
 import { safeToolArguments } from "../src/subagents/agent-sessions.js"
 import { subagentConfigSchema } from "../src/subagents/config.js"
+import { SubagentRecoveryReceipts } from "../src/subagents/recovery-receipts.js"
 import { SubagentRuntime } from "../src/subagents/runtime.js"
 import { type SessionRecord, SubagentSessionStore } from "../src/subagents/session-store.js"
 import { registerSubagentTools } from "../src/tools/subagents/subagent-tools.js"
@@ -108,6 +109,41 @@ test("SQLite records cascade with owner deletion and are reset on restart", () =
     assert.deepEqual(restarted.list(), [])
     restarted.dispose()
     assert.equal(existsSync(dbPath), false)
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
+})
+
+test("recovery receipts survive restart without treating interrupted work as terminal", () => {
+  const folder = mkdtempSync(join(tmpdir(), "openchatx-recovery-"))
+  const path = join(folder, "receipts.db")
+  try {
+    const first = new SubagentRecoveryReceipts(path)
+    const completed = first.create("completed")
+    const interrupted = first.create("interrupted")
+    first.finish("completed", "completed", { totalTokens: 12 })
+    first.requestCancellation("interrupted")
+    assert.equal(first.read("interrupted", interrupted).terminal, false)
+    first.close()
+    const restarted = new SubagentRecoveryReceipts(path)
+    try {
+      assert.equal(restarted.read("completed", completed).status, "completed")
+      assert.deepEqual(restarted.read("completed", completed).usage, { totalTokens: 12 })
+      assert.equal(restarted.read("interrupted", interrupted).status, "unknown")
+      assert.equal(restarted.read("interrupted", interrupted).terminal, false)
+      assert.equal(restarted.read("completed", interrupted).source, "unavailable")
+      const sqlite = new DatabaseSync(path, { readOnly: true })
+      try {
+        const row = sqlite
+          .prepare("SELECT token_hash FROM recovery_receipt WHERE job_id=?")
+          .get("completed")
+        assert.equal(row?.token_hash instanceof Uint8Array && row.token_hash.length, 32)
+      } finally {
+        sqlite.close()
+      }
+    } finally {
+      restarted.close()
+    }
   } finally {
     rmSync(folder, { recursive: true, force: true })
   }
@@ -407,6 +443,71 @@ test("Subagent sessions perform real tool calls, recursively delegate and accept
       .events.some((event) => event.role === "guidance" && event.status === "delivered")
   )
   assert.throws(() => runtime.getJob(pending.job_id, "different-user"), /not found/u)
+
+  const recovery = runWithAgent("recovery-scheduler", () =>
+    runtime.startAsync(
+      { profileId: "fixture", task: "child", recovery: true },
+      "recovery-scheduler"
+    )
+  )
+  assert.ok(recovery.recovery_token)
+  const token = recovery.recovery_token
+  assert.equal(runtime.recoverJob(recovery.job_id, token).terminal, false)
+  assert.deepEqual(runtime.recoverJob(recovery.job_id, "wrong"), {
+    job_id: recovery.job_id,
+    status: "unknown",
+    terminal: false,
+    source: "unavailable",
+  })
+  assert.throws(() => runtime.getJob(recovery.job_id, "different-user"), /not found/u)
+  for (let i = 0; i < 100 && !runtime.recoverJob(recovery.job_id, token).terminal; i++)
+    await new Promise((resolve) => setTimeout(resolve, 12))
+  const receipt = runtime.recoverJob(recovery.job_id, token)
+  assert.equal(receipt.status, "completed")
+  assert.equal(receipt.terminal, true)
+  assert.doesNotMatch(JSON.stringify(receipt), /Child completed|recovery_token|recovery-scheduler/u)
+  assert.throws(
+    () => runtime.steerSession(recovery.job_id, "resume", "recovery-scheduler"),
+    /single-run/u
+  )
+  runtime.removeOwnerSession("recovery-scheduler")
+  assert.deepEqual(runtime.recoverJob(recovery.job_id, token), receipt)
+  const recovered = await runWithAgent("next-scheduled-conversation", () =>
+    runWithAgentId(
+      "123e4567-e89b-42d3-a456-426614174001",
+      () => {
+        setAgentTaskSlug("recover-receipt")
+        setAgentProjectId(undefined)
+        setAgentSkillSelection(null)
+        return steeringClient.callTool({
+          name: "subagent_recover",
+          arguments: {
+            job_id: recovery.job_id,
+            recovery_token: token,
+            agent_id: "123e4567-e89b-42d3-a456-426614174001",
+          },
+        })
+      },
+      "next-scheduled-conversation"
+    )
+  )
+  assert.notEqual(recovered.isError, true)
+  assert.match(JSON.stringify(recovered.content), /terminal=true/u)
+  assert.ok(!JSON.stringify(observer.listAgents()).includes(token))
+
+  const cancelled = runWithAgent("recovery-cancel", () =>
+    runtime.startAsync({ profileId: "fixture", task: "guide", recovery: true }, "recovery-cancel")
+  )
+  assert.ok(cancelled.recovery_token)
+  const cancelledToken = cancelled.recovery_token
+  runtime.stopSession(cancelled.job_id)
+  assert.equal(runtime.recoverJob(cancelled.job_id, cancelledToken).status, "cancel_requested")
+  assert.equal(runtime.recoverJob(cancelled.job_id, cancelledToken).terminal, false)
+  for (let i = 0; i < 100 && !runtime.recoverJob(cancelled.job_id, cancelledToken).terminal; i++)
+    await new Promise((resolve) => setTimeout(resolve, 12))
+  assert.equal(runtime.recoverJob(cancelled.job_id, cancelledToken).status, "stopped")
+  assert.equal(runtime.recoverJob(cancelled.job_id, cancelledToken).terminal, true)
+  runtime.removeOwnerSession("recovery-cancel")
 
   const [duplicateA, duplicateB] = runWithAgent("parent-conversation", () => [
     runtime.startAsync({ profileId: "fixture", task: "child" }, "parent-conversation"),

@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events"
 
 import { agentActivityNotifier } from "../notifications/agent-activity-notifier.js"
+import { redactText } from "../security/redact.js"
 import type { AgentIdentity } from "./context.js"
 import { presentToolCall, presentToolFailure, presentToolResult } from "./tool-call-presentation.js"
 
@@ -115,8 +116,10 @@ const MAX_INSTRUCTIONS = 12
 const MAX_DASHBOARD_DETAIL_CHARS = 32_768
 
 function boundedDashboardText(value: string | undefined): string | undefined {
-  if (value === undefined || value.length <= MAX_DASHBOARD_DETAIL_CHARS) return value
-  return `${value.slice(0, MAX_DASHBOARD_DETAIL_CHARS)}\n… [Dashboard preview truncated]`
+  if (value === undefined) return value
+  const safe = redactText(value)
+  if (safe.length <= MAX_DASHBOARD_DETAIL_CHARS) return safe
+  return `${safe.slice(0, MAX_DASHBOARD_DETAIL_CHARS)}\n… [Dashboard preview truncated]`
 }
 
 function boundCallPresentation<

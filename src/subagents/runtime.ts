@@ -21,6 +21,7 @@ import {
   type SubagentProviderConfig,
 } from "./config.js"
 import { parseProviderModel } from "./model-metadata.js"
+import { type SubagentRecoveryReceipt, unavailableReceipt } from "./recovery-receipts.js"
 
 const TRAILING_SLASH_RE = /\/$/u
 const GEMINI_MODEL_PREFIX_RE = /^models\//u
@@ -35,6 +36,7 @@ export interface SubagentRunInput {
   thinking?: boolean
   thinkingEffort?: string
   maxOutputTokens?: number
+  recovery?: boolean
 }
 
 export interface SubagentRunResult {
@@ -295,8 +297,13 @@ export class SubagentRuntime {
     return { ...details, id: modelId }
   }
 
-  startAsync(input: SubagentRunInput, owner: string): SubagentJob {
+  recoverJob(id: string, token: string): SubagentRecoveryReceipt {
+    return this.sessions?.recoverJob(id, token) ?? unavailableReceipt(id)
+  }
+
+  startAsync(input: SubagentRunInput, owner: string): SubagentJob & { recovery_token?: string } {
     if (this.sessions) return this.sessions.startAsync(input, owner)
+    if (input.recovery) throw new Error("Recovery receipts require the persistent session harness.")
     this.lookup(input.profileId)
     this.pruneJobs()
     const running = [...this.jobs.values()].filter((entry) => entry.status === "running").length

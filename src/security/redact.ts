@@ -8,7 +8,10 @@ export function redactSecrets(value: unknown): unknown {
 }
 
 export function redactText(value: string): string {
-  return value.replace(BEARER, "Bearer [REDACTED]").replace(OPENAI_KEY, "[REDACTED]")
+  return value
+    .replace(BEARER, "Bearer [REDACTED]")
+    .replace(OPENAI_KEY, "[REDACTED]")
+    .replace(/\bocx-recovery-[a-f0-9]{64}\b/gu, "[REDACTED]")
 }
 
 function redactValue(value: unknown, key?: string): unknown {

@@ -24,6 +24,7 @@ import { generateWithRecovery, MAX_MODEL_RETRIES } from "./agent-request-recover
 import { overrideSubagentProfile, subagentModeInstructions } from "./agent-run-options.js"
 import { openSubagentTools } from "./agent-tool-bridge.js"
 import type { SubagentModelProfile, SubagentProviderConfig } from "./config.js"
+import { type SubagentRecoveryReceipt, SubagentRecoveryReceipts } from "./recovery-receipts.js"
 import type { SubagentRunInput, SubagentRunResult } from "./runtime.js"
 import { type SessionRecord, SubagentSessionStore } from "./session-store.js"
 
@@ -136,12 +137,14 @@ export class SubagentSessions {
   private readonly subscribers = new Set<(id: string) => void>()
   private readonly snapshots = new SubagentFileSnapshots()
   private readonly store: SubagentSessionStore
+  private readonly receipts: SubagentRecoveryReceipts
 
   constructor(
     private readonly services: SessionServices,
     dbPath: string
   ) {
     this.store = new SubagentSessionStore(dbPath)
+    this.receipts = new SubagentRecoveryReceipts(`${dbPath}.receipts`)
   }
 
   subscribe(listener: (id: string) => void): () => void {
@@ -207,6 +210,7 @@ export class SubagentSessions {
       if (record?.status !== "running") continue
       const running = this.active.get(jobId)
       if (running) {
+        this.receipts.requestCancellation(jobId)
         running.cancelled = true
         running.status = "stopped"
         running.controller.abort(new Error("Subagent stopped by user."))
@@ -252,6 +256,7 @@ export class SubagentSessions {
       this.services.approvalScopes?.clearAgentScope(item.session_id)
       const running = this.active.get(item.job_id)
       if (running) {
+        this.receipts.requestCancellation(item.job_id)
         running.cancelled = true
         running.controller.abort(new Error(reason))
         this.active.delete(item.job_id)
@@ -271,6 +276,7 @@ export class SubagentSessions {
     this.active.clear()
     for (const item of this.store.list())
       this.services.approvalScopes?.clearAgentScope(item.session_id)
+    this.receipts.close()
     this.store.dispose()
   }
 
@@ -314,10 +320,25 @@ export class SubagentSessions {
     return session.result
   }
 
-  startAsync(input: SubagentRunInput, owner: string): SubagentRunJob {
+  startAsync(input: SubagentRunInput, owner: string): SubagentRunJob & { recovery_token?: string } {
     const session = this.create(input, owner)
+    let token: string | undefined
+    try {
+      if (input.recovery) token = this.receipts.create(session.job_id)
+    } catch (error) {
+      this.deleteSession(session.job_id, owner)
+      throw error
+    }
     void this.execute(session)
-    return publicJob(session)
+    return { ...publicJob(session), ...(token ? { recovery_token: token } : {}) }
+  }
+
+  recoverJob(id: string, token: string): SubagentRecoveryReceipt {
+    const receipt = this.receipts.read(id, token)
+    if (receipt.source !== "openchatx-harness" || receipt.terminal || receipt.status === "unknown")
+      return receipt
+    const usage = this.active.get(id)?.usage
+    return usage ? { ...receipt, usage } : receipt
   }
 
   getJob(id: string, owner: string): SubagentRunJob {
@@ -335,6 +356,10 @@ export class SubagentSessions {
   steer(id: string, message: string, owner?: string): SubagentSessionSnapshot {
     const item = this.requireSession(id)
     if (owner !== undefined) this.assertOwner(item, owner)
+    if (this.receipts.has(id))
+      throw new Error(
+        "Recovery-enabled jobs are single-run; start a new job instead of steering or retrying."
+      )
     const trimmed = message.trim()
     if (!trimmed || trimmed.length > 8_000) throw new Error("Guidance must be 1–8000 characters.")
     let session = this.active.get(id)
@@ -640,8 +665,20 @@ export class SubagentSessions {
     } catch (error) {
       if (!session.cancelled) this.fail(session, error)
     } finally {
-      await tools?.close()
+      await this.closeExecutionTools(session, tools)
       this.finishExecution(session)
+    }
+  }
+
+  private async closeExecutionTools(
+    session: RunningSession,
+    tools: Awaited<ReturnType<typeof openSubagentTools>> | undefined
+  ): Promise<void> {
+    try {
+      await tools?.close()
+    } catch (error) {
+      this.receipts.finish(session.job_id, "unknown", session.usage)
+      throw error
     }
   }
 
@@ -759,6 +796,8 @@ export class SubagentSessions {
 
   private finishExecution(session: RunningSession): void {
     session.executing = false
+    const status = session.cancelled ? "stopped" : session.status
+    this.receipts.finish(session.job_id, status === "running" ? "unknown" : status, session.usage)
     if (session.cancelled) return
     this.save(session)
     if (session.guidance.length && session.status !== "running") {

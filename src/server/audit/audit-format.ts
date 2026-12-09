@@ -1,4 +1,5 @@
 import { modelFacingToolResultText } from "../../mcp/tool-output.js"
+import { redactText } from "../../security/redact.js"
 import { asRecord } from "../../utils.js"
 
 const MAX_INLINE_ARGUMENT_CHARS = 600
@@ -236,7 +237,7 @@ function pushExplicitNumberArgument(
 }
 
 function formatGenericArguments(value: unknown): string {
-  const serialized = JSON.stringify(value ?? {})
+  const serialized = redactText(JSON.stringify(value ?? {}))
   if (characterCount(serialized) <= MAX_INLINE_ARGUMENT_CHARS) return `args: ${serialized}`
   return `args: ${yamlString(truncate(serialized, MAX_INLINE_ARGUMENT_CHARS))}`
 }

@@ -44,6 +44,48 @@ function registerSubagentPlanTool(server: McpServer, runtime: SubagentRuntime): 
   )
 }
 
+function registerSubagentRecoveryTool(server: McpServer, runtime: SubagentRuntime): void {
+  server.registerTool(
+    "subagent_recover",
+    {
+      description:
+        "Read the minimal execution receipt of a recovery-enabled async job. Requires the private recovery token issued at dispatch. Does not expose messages, tool outputs, or execution results.",
+      inputSchema: z.object({
+        job_id: z.string().min(1).max(128),
+        recovery_token: z.string().min(1).max(128),
+      }),
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    async ({ job_id, recovery_token }) => {
+      try {
+        const receipt = runtime.recoverJob(job_id, recovery_token)
+        return {
+          structuredContent: { ...receipt },
+          content: [
+            {
+              type: "text" as const,
+              text: `Subagent recovery: ${receipt.status}; terminal=${receipt.terminal}.`,
+            },
+          ],
+        }
+      } catch (error) {
+        throw toToolError(error, "SUBAGENT_RECOVERY_FAILED")
+      }
+    }
+  )
+}
+
+function assertRecoveryMode(input: { recovery?: boolean; action: string; mode?: string }): void {
+  if (input.recovery && (input.action !== "run" || input.mode !== "async")) {
+    throw new Error("Recovery requires action=run and explicit mode=async.")
+  }
+}
+
 export function registerSubagentTools(
   server: McpServer,
   runtime: SubagentRuntime,
@@ -76,6 +118,12 @@ export function registerSubagentTools(
       inputSchema: z.object({
         action: z.enum(["run", "route"]).default("run"),
         mode: z.enum(["sync", "async"]).optional(),
+        recovery: z
+          .boolean()
+          .optional()
+          .describe(
+            "Opt in to a single-run async job with a private recovery token for cross-conversation status."
+          ),
         model: z.string().min(1).optional(),
         task: z.string().min(1),
         preferred_tags: z.array(z.string().min(1)).optional(),
@@ -96,6 +144,7 @@ export function registerSubagentTools(
     },
     async (input, context) => {
       try {
+        assertRecoveryMode(input)
         if (input.action === "route") {
           if (!router) throw new Error("Smart model routing is unavailable.")
           return {
@@ -132,6 +181,7 @@ export function registerSubagentTools(
               thinking: input.thinking,
               thinkingEffort: input.thinking_effort,
               maxOutputTokens: input.max_output_tokens,
+              recovery: input.recovery,
             },
             getAgentIdentity()?.sessionId ?? "unscoped"
           )
@@ -140,7 +190,7 @@ export function registerSubagentTools(
             content: [
               {
                 type: "text" as const,
-                text: `Subagent started: ${job.job_id}. Continue other work; use subagent_get with this job_id to retrieve its result.`,
+                text: `Subagent started: ${job.job_id}. Continue other work; use subagent_get with this job_id to retrieve its result. If recovery was enabled, keep recovery_token privately for subagent_recover.`,
               },
             ],
           }
@@ -189,6 +239,8 @@ export function registerSubagentTools(
   )
 
   registerSubagentPlanTool(server, runtime)
+
+  registerSubagentRecoveryTool(server, runtime)
 
   server.registerTool(
     "subagent_steer",
