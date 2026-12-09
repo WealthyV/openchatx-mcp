@@ -12,6 +12,7 @@ if (args.Length > 0)
 {
     if (args[0] == "profiles")
     {
+        File.AppendAllText(Environment.GetEnvironmentVariable("OPENCHATX_TEST_PROFILE_COUNT")!, "probe\n");
         var trigger = Environment.GetEnvironmentVariable("OPENCHATX_TEST_HANG_PROFILE");
         if (File.Exists(trigger))
         {
@@ -53,6 +54,8 @@ if (args.Length > 0)
             using var stream = client.GetStream();
             using var reader = new StreamReader(stream, leaveOpen: true);
             while (!string.IsNullOrEmpty(reader.ReadLine())) { }
+            File.AppendAllText(Environment.GetEnvironmentVariable(
+                isTunnel ? "OPENCHATX_TEST_TUNNEL_COUNT" : "OPENCHATX_TEST_BACKEND_COUNT")!, "request\n");
             var healthyMarker = Environment.GetEnvironmentVariable("OPENCHATX_TEST_HEALTHY_MARKER");
             var status = File.Exists(healthyMarker) ? "ok" : "degraded";
             var body = isTunnel
@@ -108,6 +111,12 @@ var fixture = Path.Combine(bin, "OpenChatX.Windows.LifecycleTests.exe");
 File.Copy(fixture, Path.Combine(bin, "node.exe"));
 File.Copy(fixture, Path.Combine(bin, "tunnel-client.exe"));
 
+var profileCount = Path.Combine(root, "profile-count.txt");
+var backendCount = Path.Combine(root, "backend-count.txt");
+var tunnelCount = Path.Combine(root, "tunnel-count.txt");
+Environment.SetEnvironmentVariable("OPENCHATX_TEST_PROFILE_COUNT", profileCount);
+Environment.SetEnvironmentVariable("OPENCHATX_TEST_BACKEND_COUNT", backendCount);
+Environment.SetEnvironmentVariable("OPENCHATX_TEST_TUNNEL_COUNT", tunnelCount);
 var healthFilePath = Path.Combine(root, "fixture-health.json");
 Environment.SetEnvironmentVariable("OPENCHATX_TEST_TUNNEL_HEALTH", healthFilePath);
 var clock = TimeSpan.Zero;
@@ -149,6 +158,36 @@ try
     var snapshot = await supervisor.SnapshotAsync();
     Check(snapshot.Backend && snapshot.TunnelProfile && snapshot.TunnelOwned && !snapshot.Tunnel,
         "Owned disconnected tunnel must remain restartable.");
+
+    int Count(string path) => File.ReadAllLines(path).Length;
+    var profilesBefore = Count(profileCount);
+    var backendBefore = Count(backendCount);
+    var tunnelBefore = Count(tunnelCount);
+    var sample = await supervisor.MaintainAndSnapshotAsync();
+    Check(sample.HasValue && sample.Value.Backend && sample.Value.TunnelOwned &&
+          sample.Value.TunnelProfile && !sample.Value.Tunnel,
+        "Maintenance did not return the current snapshot.");
+    Check(supervisor.TryAcceptSnapshot(sample!.Value, out _),
+        "Combined maintenance sample did not retain the current epoch.");
+    Check(Count(profileCount) == profilesBefore, "Display started a redundant profile probe.");
+    Check(Count(backendCount) == backendBefore + 1 && Count(tunnelCount) == tunnelBefore + 1,
+        "Steady maintenance and display must share one request to each endpoint.");
+    await supervisor.SnapshotAsync();
+    Check(Count(profileCount) == profilesBefore, "Repeated display missed the profile cache.");
+    Console.WriteLine("PASS: steady maintenance uses one request per endpoint and no extra profile process.");
+
+    // Lifecycle decisions must not trust the positive display cache.
+    var profilePath = Path.Combine(appData, "tunnel-profiles", "openchatx.yaml");
+    File.Delete(profilePath);
+    try
+    {
+        await supervisor.RestartTunnelAsync();
+        throw new Exception("Stale cached profile permitted a restart.");
+    }
+    catch (InvalidOperationException error) when (error.Message == "The runtime and tunnel profile must be available.") { }
+    Check(await ReadPid(tunnelPort) == tunnel, "Missing profile restart changed the process.");
+    File.WriteAllText(profilePath, "fixture");
+    Console.WriteLine("PASS: restart probes profile fresh, even when display cached a positive result.");
 
     // A different supervisor must not stop processes it does not own.
     var other = CreateSupervisor();
@@ -242,6 +281,8 @@ try
     Check(await ReadPid(tunnelPort) == recoveredTunnel, "Automatic restart budget was exceeded.");
     Console.WriteLine("PASS: remote failures ignored; stalled idle poll recovered once; backend PID unchanged.");
     File.Delete(healthFilePath);
+    // Expire the display cache so this snapshot must launch a real probe.
+    await Task.Delay(TimeSpan.FromSeconds(10.1));
     File.WriteAllText(hangProfilePath, "hang");
     var pendingSnapshot = supervisor.SnapshotAsync();
     for (var i = 0; i < 80 && !File.Exists(hangProfilePath + ".pid"); i++) await Task.Delay(100);

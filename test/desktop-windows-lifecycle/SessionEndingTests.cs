@@ -56,7 +56,8 @@ internal static class SessionEndingTests
         File.WriteAllText(hangProfilePath, "hang");
         try
         {
-            var snapshot = supervisor.SnapshotAsync();
+            // A lifecycle restart requires a fresh probe even with a cached display profile.
+            var pendingRestart = supervisor.RestartTunnelAsync();
             var wait = Stopwatch.StartNew();
             while (!File.Exists(hangProfilePath + ".pid") && wait.Elapsed < TimeSpan.FromSeconds(3))
                 Thread.Sleep(20);
@@ -73,7 +74,7 @@ internal static class SessionEndingTests
             Check(timer.Elapsed < TimeSpan.FromSeconds(4), "Confirmed end exceeded its cleanup budget.");
             Check(backend.HasExited && tunnel.HasExited && probe.HasExited,
                 "Confirmed session end did not stop the owned children and active profile probe.");
-            Check(snapshot.IsCompleted, "Active lifecycle work remained blocked on the UI thread.");
+            Check(pendingRestart.IsCanceled, "Active lifecycle restart did not observe cancellation.");
             Console.WriteLine($"PASS: real WinForms query accepted; canceled end preserved runtime; confirmed end cleaned up in {timer.ElapsedMilliseconds} ms.");
         }
         finally { File.Delete(hangProfilePath); }
