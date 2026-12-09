@@ -1,0 +1,38 @@
+# OpenChatX 1.5.0 — Release Notes
+
+## 摘要
+
+1.5.0 新增跨對話 Subagent 執行收據，並改善桌面端 Secure MCP Tunnel 的故障診斷、獨立重啟、自動恢復及健康檢查效率。本版亦包含 1.4.3 的 Web UI 工作階段穩定性修正。
+
+## Added
+
+- **Subagent 執行收據**（[#48](https://github.com/WealthyV/openchatx-mcp/issues/48)）：以 `subagent_run(mode="async", recovery=true)` 啟用，私下保存回傳的 `job_id` 與 `recovery_token`，後續對話可使用 `subagent_recover` 查詢執行狀態、時間及已回報的 Token Usage。最小必要收據獨立保留 30 天，不開放原始對話及工具結果。
+- **Tunnel 獨立重啟**（[#44](https://github.com/WealthyV/openchatx-mcp/pull/44)）：桌面端可以重啟自有 Tunnel，而不必重啟 Runtime。
+- **Tunnel 自動恢復**（[#45](https://github.com/WealthyV/openchatx-mcp/pull/45)）：確認控制平面 poll 逾期卡住、沒有排隊或進行中的工作，並再次檢查最新健康資料後，才嘗試自動重啟。每次桌面 Host 生命週期最多嘗試一次。
+
+## Changed
+
+- **Tunnel Client**（[#42](https://github.com/WealthyV/openchatx-mcp/pull/42)）：內建版本更新至 v0.0.22。
+- **Tunnel 診斷資訊**（[#43](https://github.com/WealthyV/openchatx-mcp/pull/43)）：提供故障及重試資訊，改善桌面端健康狀態呈現。
+- **桌面維護效率**（[#46](https://github.com/WealthyV/openchatx-mcp/pull/46)）：重用維護週期的健康觀測結果，減少重複請求；顯示用的 profile 快取不影響重啟及恢復所需的新鮮檢查。
+
+## Fixed
+
+- **Web UI 工作階段**：修正過時請求覆蓋最新狀態、刪除後資料重新出現、快速切換詳情及工具紀錄顯示問題；支援讀取失敗後重新載入，合併重複刷新。
+- **Tailscale 私人 UI 存取**：CLI 非同步執行，避免阻塞後端；定期檢查不再覆蓋尚未完成的設定操作。
+- **Windows 關機與登出**：不阻擋系統結束工作階段，確認結束後才進行有限時間的程序清理。
+- **依賴安全性**（[#47](https://github.com/WealthyV/openchatx-mcp/pull/47)）：更新 PM2 及受影響的 tar 依賴。
+- **桌面封裝**：補上 MCP Server 圖示。
+
+## 升級注意事項
+
+- 恢復收據只適用於新版中主動啟用 recovery 的 async Job，無法追溯已遺失的舊工作。
+- `terminal=true` 表示 Harness 執行結束，不代表外部副作用已撤銷，或其他獨立程序與 Provider 執行已停止。無法確認時仍應保留 unknown。
+- 既有 Subagent 查詢維持對話隔離。恢復工具唯讀，停止操作仍由 Dashboard 執行。
+- 如需套用新版桌面 App，安裝後重新開啟 App。
+
+## 版本資訊
+
+- Version: 1.5.0
+- Base: v1.4.2
+- Platforms: macOS arm64 / x64、Windows arm64 / x64
