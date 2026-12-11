@@ -216,9 +216,11 @@ export function CapabilityStoreManager({ onBack }: { onBack: () => void }) {
   }
 
   const copyRecommendedInstallPrompt = async (mcp: RecommendedMcp) => {
-    const prompt =
-      `Install and configure the MCP server from https://github.com/${mcp.repository} in OpenChatX. ` +
-      "First inspect the repository README and installation instructions, then add the correct MCP server configuration and verify it works. Do not use unrelated global setup."
+    const prompt = mcp.url
+      ? `Configure the remote MCP server ${mcp.name} at ${mcp.url} in OpenChatX as a remote (Streamable HTTP) server. ` +
+        "Authenticate with OAuth or an Authorization: Bearer header using my Floo API key from the FLOO_KEY environment variable, then verify it works. Do not use unrelated global setup."
+      : `Install and configure the MCP server from https://github.com/${mcp.repository} in OpenChatX. ` +
+        "First inspect the repository README and installation instructions, then add the correct MCP server configuration and verify it works. Do not use unrelated global setup."
     await navigator.clipboard.writeText(prompt)
     pushToast(t("store.installPromptCopied", { name: mcp.name }))
   }
@@ -229,8 +231,8 @@ export function CapabilityStoreManager({ onBack }: { onBack: () => void }) {
     if (source === "builtin") return false
     if (!query) return true
     const needle = query.toLowerCase()
-    return [mcp.name, mcp.publisher, mcp.repository, mcp.description, ...mcp.tags].some((value) =>
-      value.toLowerCase().includes(needle)
+    return [mcp.name, mcp.publisher, mcp.repository, mcp.url, mcp.description, ...mcp.tags].some(
+      (value) => value?.toLowerCase().includes(needle)
     )
   })
 
@@ -326,14 +328,18 @@ export function CapabilityStoreManager({ onBack }: { onBack: () => void }) {
                   ))}
                 </div>
                 <div className="mt-5 flex flex-wrap gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => window.open(mcp.repositoryUrl, "_blank", "noopener,noreferrer")}
-                  >
-                    <Code2 className="size-4" />
-                    {t("store.inspectSource")}
-                  </Button>
+                  {mcp.repositoryUrl ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        window.open(mcp.repositoryUrl, "_blank", "noopener,noreferrer")
+                      }
+                    >
+                      <Code2 className="size-4" />
+                      {t("store.inspectSource")}
+                    </Button>
+                  ) : null}
                   <Button
                     variant="outline"
                     size="sm"
