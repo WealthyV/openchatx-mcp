@@ -32,6 +32,7 @@ import type { SummaryRegistry } from "../summaries/summary-registry.js"
 import type { ToolboxRegistry } from "../toolbox/registry.js"
 import { asRecord } from "../utils.js"
 import type { McpAuditLogger, McpAuditRequest } from "./audit/audit-log.js"
+import { RemoteAccess } from "./remote-access.js"
 import { TailnetUiManager } from "./tailnet-ui.js"
 
 const MCP_ROUTE = /^\/mcp$/u
@@ -174,29 +175,36 @@ export async function startMcpHttpServer(
     res.json({ ok: true })
   })
 
-  if (agentObserver)
+  const dashboard =
+    agentObserver &&
+    createDashboardRouter(agentObserver, {
+      toolboxRegistry,
+      subagentRuntime,
+      chatgptAuth,
+      externalMcp,
+      capabilityHealth,
+      capabilityRegistry,
+      capabilityStore,
+      platformOverview,
+      projectRegistry,
+      summaryRegistry,
+      contextBudget,
+      systemRecovery,
+      runtimeControl,
+      runtimeProcesses,
+      projectWorkspaces,
+      recentWork,
+      jobManager,
+      tailnetUi,
+    })
+  if (dashboard)
     app.use(
       "/ui",
-      createDashboardRouter(agentObserver, {
-        toolboxRegistry,
-        subagentRuntime,
-        chatgptAuth,
-        externalMcp,
-        capabilityHealth,
-        capabilityRegistry,
-        capabilityStore,
-        platformOverview,
-        projectRegistry,
-        summaryRegistry,
-        contextBudget,
-        systemRecovery,
-        runtimeControl,
-        runtimeProcesses,
-        projectWorkspaces,
-        recentWork,
-        jobManager,
-        tailnetUi,
-      })
+      (_req: Request, res: Response, next: () => void) => {
+        res.set("X-Frame-Options", "SAMEORIGIN")
+        next()
+      },
+      dashboard
     )
 
   const handleMcpRequest = async (req: Request, res: Response): Promise<void> => {
@@ -221,6 +229,13 @@ export async function startMcpHttpServer(
     )
   }
 
+  const remote =
+    dashboard &&
+    profileOverrides.port === undefined &&
+    (host === "127.0.0.1" || host === "localhost")
+      ? new RemoteAccess(MCP_CONFIG.stateDir, { dashboard, mcp: handleMcpRequest })
+      : undefined
+  if (remote) app.post("/local-pairing", remote.control)
   app.all(MCP_ROUTE, async (req: Request, res: Response) => {
     await normalizeMcpPostHeaders(req)
     if (
@@ -250,6 +265,7 @@ export async function startMcpHttpServer(
       throw new Error("HTTP server did not expose a TCP address.")
     }
     boundPort = address.port
+    void remote?.restore().catch(() => console.error("Could not restore OpenTunnel connections"))
     try {
       await tailnetUi.apply(loadPublicConfig(MCP_CONFIG.publicConfigFile).tailnet_ui)
     } catch (error) {
@@ -285,6 +301,7 @@ export async function startMcpHttpServer(
       closed = true
       if (tailnetReconcileTimer) clearInterval(tailnetReconcileTimer)
       await Promise.allSettled([
+        remote?.close(),
         tailnetUi.close(),
         mcpHandler.close(),
         closeHttpServerIfListening(httpServer),

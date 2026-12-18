@@ -38,6 +38,7 @@ import {
   updateNotificationSettings,
 } from "../../lib/runtime-control-api"
 import type { RuntimeSettings } from "../../types"
+import { RemoteAccessCard } from "./RemoteAccessCard"
 import { SubagentLimitsSettings } from "./SubagentLimitsSettings"
 
 const INPUT_CLASS =
@@ -437,6 +438,7 @@ function GeneralSettingsPage({
           </Field>
         </CardContent>
       </Card>
+      <RemoteAccessCard />
       <Card>
         <CardHeader className="pb-3">
           <div className="text-sm font-semibold">{t("settings.tailnetUi.title")}</div>

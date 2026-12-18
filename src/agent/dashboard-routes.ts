@@ -66,7 +66,7 @@ export interface DashboardServices {
   jobManager?: JobManager
 }
 
-/** Build the localhost-only observer dashboard and steering API mounted under `/ui`. */
+/** Shared dashboard and steering API. Remote mounts must authenticate before dispatch. */
 export function createDashboardRouter(
   agentObserver: AgentObserver,
   services: DashboardServices = {}

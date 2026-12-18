@@ -1,0 +1,27 @@
+# OpenChatX 1.6.0 — Gemini 與手機遠端配對
+
+在 Gemini 對話中選擇 `@OpenChatX`，就能讀寫本機檔案、執行指令、跑測試或使用已連接的 MCP 工具。手機掃碼配對後，也能在同一個 Dashboard 查看進度、核准操作和管理設定。
+
+## 開始使用
+
+安裝新版後，在電腦上開啟 **設定 → 遠端配對 · OpenTunnel**。
+
+- **連接 Gemini**：複製 MCP 網址，在 Gemini 建立自訂應用程式。OAuth 用戶端欄位留空，依畫面輸入配對碼並核對號碼即可。不必自行申請 Google Cloud 憑證。Google 帳號須支援自訂應用程式。
+- **配對手機**：用手機掃描 QR Code，在電腦核對號碼並核准。手機可直接操作完整 Dashboard，不必安裝 VPN。
+- 既有的 ChatGPT Secure MCP Tunnel 和 Tailscale 連線方式仍可使用。
+
+[Gemini 圖文教學](https://github.com/WealthyV/openchatx-mcp/blob/v1.6.0/README.zh-TW.md#連接到-gemini) · [手機配對教學](https://github.com/WealthyV/openchatx-mcp/blob/v1.6.0/README.zh-TW.md#用-opentunnel-配對手機) · [English setup guide](https://github.com/WealthyV/openchatx-mcp/blob/v1.6.0/README.md#connect-openchatx-to-gemini)
+
+## 授權與安全
+
+OpenTunnel 預設關閉。開始配對時會透過第三方服務建立獨立的 HTTPS 網址。配對限時 3 分鐘，輸錯 5 次即失效。已授權的連線會在啟動時自動恢復，可從電腦撤銷。
+
+請只配對可信任的帳號與裝置。Gemini 的「允許」可略過逐次詢問，包括執行指令、寫入和刪除檔案。手機也有管理權限。請勿分享連線網址、配對碼或 QR Code。
+
+## 下載
+
+- macOS：Apple Silicon 選 `arm64.dmg`，Intel 選 `x64.dmg`。
+- Windows：一般電腦選 `Setup-x64.exe`，ARM 裝置選 `Setup-arm64.exe`。Windows 版本未簽章，可能出現 SmartScreen 提示。
+- 可使用 `SHA256SUMS.txt` 核對下載檔案。
+
+[完整變更](https://github.com/WealthyV/openchatx-mcp/compare/v1.5.0...v1.6.0)

@@ -9,12 +9,14 @@
 </p>
 
 <p align="center">
-  <strong>Build your own ChatGPT agent workflow — without building the agent runtime from scratch.</strong><br>
-  OpenChatX is a batteries-included, fully customizable local agent platform: coding-grade file and shell tools, computer control, MCP aggregation, Skills, Rules, Projects, Tasks, Subagents, cross-session Summaries, and more — all exposed through one official ChatGPT MCP connection, with Toolboxes to customize how your agent works.
+  <strong>Work with local files and run commands from Gemini.</strong><br>
+  Select <code>@OpenChatX</code> in Gemini to inspect a project, edit code, run tests, or delegate work to subagents. OpenChatX runs the tools on your computer. Review progress and approve actions from the same Dashboard on desktop and phone.
 </p>
 
 <p align="center">
-  <a href="https://github.com/WealthyV/openchatx-mcp/releases/latest"><strong>Download latest release</strong></a>
+  <a href="#connect-openchatx-to-gemini"><strong>Connect Gemini</strong></a> ·
+  <a href="#pair-a-phone-with-opentunnel">Pair a phone</a> ·
+  <a href="https://github.com/WealthyV/openchatx-mcp/releases/latest">Public releases</a>
 </p>
 
 <p align="center">
@@ -23,31 +25,22 @@
 </p>
 
 > [!IMPORTANT]
-> OpenChatX runs through regular **ChatGPT Chat**. It does **not** consume your ChatGPT Work / Codex agentic allowance. If your Work or Codex allowance is exhausted, you can still use OpenChatX as long as your normal Chat usage is available.
+> Gemini and phone pairing require **OpenChatX v1.6.0 or later**. Open **Settings → Remote pairing · OpenTunnel** to get started.
 
 > [!CAUTION]
-> OpenChatX runs with your local user permissions. A trusted ChatGPT caller can run commands, edit files, use connected MCP servers, and control supported applications.
+> OpenChatX runs with your operating system permissions. Authorized clients can run commands, edit files, use connected MCP servers, and control supported applications. A paired phone can also change Dashboard settings and approve actions.
 
-## How it works — official MCP, no reverse engineering
+## Choose a connection
 
-OpenChatX uses OpenAI's **documented MCP integration path**. It does not reverse-engineer ChatGPT, call undocumented ChatGPT backend endpoints, reuse browser session cookies, or intercept ChatGPT traffic.
+[Install the desktop app](#install-the-desktop-app), then choose the connections you need. Keep OpenChatX running and your computer awake while using it remotely.
 
-The connection works like this:
+| Goal | Connection |
+| --- | --- |
+| [Use tools in Gemini](#connect-openchatx-to-gemini) | Gemini Custom Apps and OpenTunnel, with automatic OAuth registration |
+| [Open the Dashboard by QR code](#pair-a-phone-with-opentunnel) | OpenTunnel and a paired browser, no VPN required |
+| [Keep the Dashboard on your private network](#access-the-dashboard-from-your-phone-with-tailscale) | Tailscale on both devices, connected to the same tailnet |
 
-1. **OpenChatX runs a normal MCP server locally** on your machine.
-2. **OpenAI's official `tunnel-client` creates an outbound HTTPS connection** to an OpenAI Secure MCP Tunnel. Your local MCP server does not need a public inbound port.
-3. **ChatGPT connects to that tunnel as a custom MCP app** using the supported ChatGPT Developer Mode / MCP app flow.
-4. When ChatGPT invokes a tool, the Secure MCP Tunnel forwards the MCP request to OpenChatX locally and returns the MCP response through the same official channel.
-5. OpenChatX then routes that request to local tools, your computer, connected MCP servers, Skills, Rules, Projects, or explicitly configured Subagents.
-
-ChatGPT remains the model and planner. OpenChatX is the local tool/runtime layer; it does not impersonate ChatGPT or make hidden model calls on ChatGPT's behalf.
-
-The Runtime API key configured in OpenChatX is used for the official Secure MCP Tunnel control plane and is stored in the operating-system credential store. It is not a scraped ChatGPT credential or a workaround around ChatGPT's supported interfaces.
-
-Official references:
-
-- OpenAI Secure MCP Tunnel: https://developers.openai.com/api/docs/guides/secure-mcp-tunnels
-- ChatGPT Developer Mode and MCP apps: https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt
+OpenChatX also [supports ChatGPT](#connect-openchatx-to-chatgpt).
 
 ## Install the Desktop App
 
@@ -82,7 +75,112 @@ Latest release:
 
 https://github.com/WealthyV/openchatx-mcp/releases/latest
 
+## Connect OpenChatX to Gemini
+
+Once paired, select `@OpenChatX` in a Gemini chat to use tools on your computer. OpenChatX handles OAuth registration automatically. You don’t need a Google Cloud project, a VPN, or a server of your own. To use Gemini as the model for a subagent, see [Subagents and model providers](#subagents-and-model-providers).
+
+### 1. Open the custom app form in Gemini
+
+Sign in to the Google account you want to use, open [Gemini Connectors](https://gemini.google.com/apps), and select **+ Custom** to create a custom app. Leave the form open while you switch to OpenChatX. Pairing lasts **3 minutes**, so it helps to have the form ready. The screenshots show the Traditional Chinese interface.
+
+![Select + Custom at the top right of Gemini Connectors](docs/assets/gemini-apps.png)
+
+### 2. Get the connection URL from OpenChatX
+
+1. On your desktop Dashboard, open **Settings → Remote pairing · OpenTunnel**. If this section is missing, update to v1.6.0 or later.
+2. Select **Connect Gemini**. The first certificate can take up to two minutes.
+
+![Select Connect Gemini under Remote pairing](docs/assets/gemini-start.png)
+
+When the URL appears, select **Copy URL**. Keep this screen open for the six-digit pairing code. The dots below hide the private URL and code. Use the values on your own computer.
+
+![Copy the MCP URL and locate the six-digit pairing code below it](docs/assets/gemini-copy.png)
+
+### 3. Enter the MCP server details in Gemini
+
+Return to the custom app form and fill it in as follows:
+
+| Field | What to enter |
+| --- | --- |
+| MCP server URL | Paste the full HTTPS URL you copied, including the trailing `/mcp` |
+| OAuth Client ID (advanced settings) | Leave blank |
+| OAuth Client Secret (advanced settings) | Leave blank |
+
+Only the URL is required. The screenshot shows the additional settings expanded so you can see which fields to **leave blank**. Review Google’s permissions and risk warnings, then select **Continue** if you accept them.
+
+<img src="docs/assets/gemini-advanced.png" width="544" alt="Gemini MCP server URL with both OAuth fields empty">
+
+### 4. Enter the pairing code and approve on your computer
+
+1. **Browser:** On the OpenChatX authorization page, check that the hostname matches the URL you copied. Enter the six-digit code from your desktop and select **Continue**. Never paste the code into a Gemini chat.
+
+   ![Enter the pairing code on the OpenChatX authorization page](docs/assets/gemini-pin.png)
+
+2. **Browser:** Look for the **second number** after “Check that”. You only need to compare it.
+
+   ![Browser showing the number to compare](docs/assets/gemini-match.png)
+
+3. **Desktop:** Compare the second number on both screens. Select **Numbers match, approve** only if they match. Otherwise, select **Cancel pairing**.
+
+   ![Compare the number and approve on the desktop](docs/assets/gemini-approve.png)
+
+4. **Gemini:** Wait for the tools to sync, review the list and permissions, name the app `OpenChatX`, and select **Connect**.
+
+### 5. Set all actions to Allow
+
+Return to [Gemini Connectors](https://gemini.google.com/apps), scroll to **Custom apps**, and select the app you just connected. The example shows `Openchatx Mcp`. Look for the name you chose.
+
+<img src="docs/assets/gemini-list.png" width="425" alt="Select Openchatx Mcp under Custom apps">
+
+> [!WARNING]
+> **Allow** lets Gemini call tools to run commands, write files, and delete files without asking each time. Use it only on an account and computer you trust. Keep **Always ask** if you want to review each action. Local OpenChatX approval rules still apply.
+
+Under **Actions** (可執行的動作), open the dropdown on the right of the **Write/Delete** (寫入/刪除) group and select **Allow** (允許).
+
+![Choose Allow from the Write/Delete group dropdown](docs/assets/gemini-permissions.png)
+
+Expand the group and scroll through the list. Check that **every tool** shows **Allow**, changing any exceptions individually. This example has 30 tools. Your count may differ.
+
+![Confirm that Start here, Bash, Terminal and the other actions show Allow](docs/assets/gemini-tools.png)
+
+### 6. Test the connection in a new chat
+
+Type `@` in a new Gemini chat and select `OpenChatX` from the list. On a Mac, try this read-only system check:
+
+> @OpenChatX Use `bash` to run `uname -sm` on my Mac and return only the output.
+
+Expect `Darwin arm64` on Apple Silicon or `Darwin x86_64` on an Intel Mac. You can also check the Dashboard for the `bash` call.
+
+<img src="docs/assets/gemini-chat.png" width="436" alt="Gemini returning Darwin arm64 on an Apple Silicon Mac">
+
+If pairing expires, select **Connect Gemini** again and replace the old URL in the form with the new one. If tools are unavailable after pairing, check for **Tunnel online** on your desktop and see [Manage OpenTunnel connections](#manage-opentunnel-connections).
+
+Gemini may ask you to approve initialization and tool calls separately. Check the command and arguments before approving. Chats using the same Gemini connection share a runtime session. Avoid mixing sensitive projects.
+
+## Pair a phone with OpenTunnel
+
+1. On your computer, open **Settings → Remote pairing · OpenTunnel → Pair phone**.
+2. Scan the QR code with your phone and open the link in the browser you plan to use.
+3. Compare the numbers on both screens. If they match, select **Numbers match, approve** on your computer.
+4. Bookmark the resulting `/ui/` page in that browser. The QR code is single-use.
+
+The phone opens the **same Dashboard as desktop and Tailscale**, including projects, approvals, and settings. The phone endpoint does not expose `/mcp` or local pairing controls. Even with no active sessions, the Dashboard opens to the overview.
+
+### Manage OpenTunnel connections
+
+OpenTunnel is off by default. Starting a pairing creates a separate public HTTPS address through the third-party OpenTunnel service. Keep the URL, QR code, and pairing code private. A URL alone does not authorize tool calls or Dashboard access.
+
+- **Pairing expired:** Start again on your computer. Pairing closes after three minutes, five incorrect codes, or success. Unverified requests do not trigger desktop approval prompts.
+- **Tunnel offline:** Check that the computer is awake and online. Approved connections reconnect when the runtime starts. Select **Retry** in local settings if needed.
+- **Lost phone or switching Google accounts:** Select **Revoke** beside the connection on your computer. Only one Gemini connection is allowed per runtime. Revocation blocks future access but cannot undo completed actions.
+- **Browser data cleared:** Revoke the old phone connection and scan a new QR code. The browser session lasts 30 days. Gemini uses a 15-minute access token and a rotating 30-day refresh token.
+
 ## Connect OpenChatX to ChatGPT
+
+> **Usage note:** We've observed that ChatGPT and Codex now [share a usage allowance](https://help.openai.com/en/articles/20001625) on Plus, Pro, and Business plans. Instant text chats are exempt.
+
+<details>
+<summary>Optional: Set up the OpenAI Secure MCP Tunnel for ChatGPT</summary>
 
 OpenChatX uses OpenAI Secure MCP Tunnel. The Desktop App manages the local runtime and bundled `tunnel-client`; you only need to create the tunnel once.
 
@@ -164,6 +262,8 @@ Useful links:
 - OpenAI Tunnels settings: https://platform.openai.com/settings/organization/tunnels
 - OpenAI API keys: https://platform.openai.com/settings/organization/api-keys
 
+</details>
+
 ## Recover an async Subagent receipt across conversations
 
 For scheduled workflows, opt in when dispatching a single-run job:
@@ -176,7 +276,7 @@ Use `terminal: true` to determine whether this harness execution has ended. `run
 
 Opt-in receipts retain minimal metadata for 30 days from dispatch, independently of transcript retention. The local runtime stores only a hash of the recovery token. Recovery-enabled jobs cannot be steered or retried under the same ID; start a new job for another execution. Existing jobs and ordinary `subagent_get` retain their original conversation isolation. Jobs dispatched without recovery cannot be recovered retroactively.
 
-## What OpenChatX gives ChatGPT
+## OpenChatX features
 
 | Feature | What it does |
 | --- | --- |
@@ -188,13 +288,13 @@ Opt-in receipts retain minimal metadata for 30 days from dispatch, independently
 | AGENTS.md | Editable `start_here` template with runtime placeholders |
 | Projects | Bind work to a primary folder and optional additional folders, with workspace-scoped access |
 | Goals & workflows | Track longer-running tasks and compose reusable capabilities |
-| Summaries | Continue long-running work across fresh ChatGPT conversations with UUID handoffs |
+| Summaries | Resume work in a new conversation using a handoff UUID |
 | Subagents | Run independent, tool-using agents in parallel or nested sessions; follow their progress, guide them, and manage approvals |
-| Model providers | Configure ChatGPT account access, Anthropic, Gemini, OpenAI, or OpenAI-compatible and local model endpoints |
+| Model providers | Configure Gemini, Anthropic, OpenAI, ChatGPT account access, or OpenAI-compatible and local model endpoints |
 | Permissions | Choose an access mode, review sensitive actions, and pause agent access when necessary |
-| Mobile Dashboard | Use the responsive Dashboard on your phone, optionally through a private Tailscale connection |
+| Mobile Dashboard | Manage the same Dashboard from a paired browser over OpenTunnel or from your private Tailscale network |
 | Capability Store | Install built-ins or inspect/install GitHub-hosted community capabilities |
-| Dashboard | Manage ChatGPT and Subagent sessions, temporary Summaries, tools, Skills, Rules, MCP servers, Projects, and system status |
+| Dashboard | Manage agent and subagent sessions, temporary Summaries, tools, Skills, Rules, MCP servers, Projects, and system status |
 | Languages | English, Traditional Chinese, Japanese, Russian, and Vietnamese interface translations |
 
 ### Subagents and model providers
@@ -210,7 +310,7 @@ Open **Subagent Sessions** to follow each session's messages and tool calls, sen
 You can use the responsive OpenChatX Dashboard from another device on your private Tailscale network without exposing the MCP endpoint to the public internet:
 
 1. Install and connect Tailscale yourself on your computer and phone, using the same tailnet.
-2. Open **OpenChatX → Settings → General → Tailscale mobile access**, enable it, and enter this computer's Tailscale IPv4 address.
+2. In **Settings → Tailscale mobile access**, enable **private Tailnet UI access**. OpenChatX detects the computer’s Tailscale IPv4 address automatically.
 3. On your phone, visit `http://<TAILSCALE-IP>:8001/ui/` (replace `8001` if you changed the Runtime port).
 
 OpenChatX manages the internal proxy port and Tailscale Serve mapping automatically, including reconnect recovery. You do not need to configure a separate proxy port. Only `/ui` is forwarded; `/mcp` remains blocked. The Dashboard can perform administrative actions, so restrict which devices can reach it through your tailnet access policies. Tailscale is not installed or signed in by OpenChatX. See [Tailscale mobile access](wiki/pages/operations/tailscale-mobile-access.md).
@@ -219,7 +319,8 @@ OpenChatX manages the internal proxy port and Tailscale Serve mapping automatica
 
 Under **Settings → Trust**, choose **Always Question** (ask before tool actions), **Allow Low Risk** (allow low-risk actions and request approval for higher-risk ones), or **Full Access** (bypass ordinary approval boundaries; use only on a trusted computer). Approval requests can be approved once, allowed for an operation, or denied. You can pause agent access from the Dashboard and use Safe Mode to recover from problematic extensions. These OpenChatX controls are separate from ChatGPT's MCP app permission settings.
 
-### Suggested Dot preferences for ChatGPT Pro users
+<details>
+<summary>Optional: Dot preferences for ChatGPT Pro users</summary>
 
 If your ChatGPT Pro account has access to Dots, ask your Dot to save the following as your working preferences when collaborating with OpenChatX. This configures **Dot's behavior**, not a separate OpenChatX Dot listener or tunnel; actual tool access still depends on your connected apps and permissions.
 
@@ -245,22 +346,24 @@ Other
 - Work on multiple projects concurrently without letting them block one another. Never push, merge, deploy, or use real customer data without explicit authorization.
 ```
 
+</details>
+
 ### MCP sign-in and status
 
 Remote MCP connections can use OAuth when the server requires sign-in. OpenChatX surfaces an authorization prompt and connection status in the MCP management UI, and stores OAuth credentials in the OS secure store instead of the MCP configuration. The Dashboard also distinguishes authentication-required services from runtime failures.
 
-External MCP and Toolbox schemas stay lazy so the normal ChatGPT tool context stays small.
+OpenChatX loads external MCP and Toolbox schemas on demand to keep the initial tool context small.
 
 ## Cross-session Summaries
 
-A key OpenChatX differentiator is that long-running Agent work can survive the ChatGPT conversation itself. When a chat eventually hits practical context limits, OpenChatX provides a handoff layer instead of forcing you to reconstruct the task manually.
+When a Gemini chat gets long, save a summary so you can continue in a new conversation.
 
 When the Agent calls `summarize`, it stores two parts locally:
 
 - a compacted summary of older context;
 - roughly the latest 8k tokens of useful recent conversation, kept separately when practical.
 
-OpenChatX returns a UUID. Start a fresh ChatGPT conversation, give the Agent that UUID, and `summarize` returns the stored summary plus recent context. The handoff is then deleted automatically.
+OpenChatX returns a UUID. In a new Gemini chat, select `@OpenChatX` and provide the UUID. The `summarize` tool retrieves the summary and recent context, then deletes the temporary handoff.
 
 Temporary summaries can also be viewed, created, edited, copied, or deleted from the Dashboard.
 
@@ -324,7 +427,7 @@ Move or remove placeholders to control what `start_here` returns.
 
 ## Connect more capabilities
 
-You can usually just ask ChatGPT:
+In Gemini, select `@OpenChatX` and ask:
 
 > Add this MCP server to OpenChatX and verify it works.
 
@@ -336,7 +439,7 @@ OpenChatX can manage MCP servers, Toolboxes, Skills, Rules, Projects, and Subage
 
 ## Manual / source install
 
-Use this only if you do not want the Desktop App.
+The steps below cover a manual ChatGPT tunnel setup. For Gemini, follow [Connect OpenChatX to Gemini](#connect-openchatx-to-gemini) without installing the OpenAI tunnel client.
 
 ### Requirements
 
@@ -411,7 +514,8 @@ Maintainer docs: [wiki/](wiki/)
 
 - Only connect MCP servers you trust.
 - The local MCP endpoint is intended to stay on loopback.
-- Secure MCP Tunnel is the supported remote path.
+- Use OpenAI Secure MCP Tunnel for ChatGPT. Gemini and paired phones use separate OpenTunnel addresses. Never forward the local runtime port directly to the internet.
+- Anyone with a valid Gemini bearer token or a paired phone’s session cookie can use that connection. Revoke it locally if you suspect exposure.
 - Tool/audit logs may contain sensitive inputs.
 - See [SECURITY.md](SECURITY.md) for the security model and reporting instructions.
 

@@ -1,6 +1,6 @@
 {
   "name": "openchatx-mcp",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": false,
   "description": "A capability runtime for ChatGPT: MCPs, custom tools, providers, agents, workflows, projects, and multi-machine nodes behind one connection.",
   "homepage": "https://github.com/WealthyV/openchatx-mcp#readme",
@@ -75,6 +75,7 @@
     "@modelcontextprotocol/node": "2.1.2",
     "@modelcontextprotocol/server": "2.4.0",
     "@napi-rs/keyring": "^2.1.1",
+    "@opentunnel/client": "0.7.0",
     "@vscode/ripgrep": "1.18.0",
     "cloakbrowser": "^0.5.9",
     "express": "^5.2.1",
@@ -85,6 +86,7 @@
     "node-pty": "^1.1.0",
     "playwright-core": "^1.63.0",
     "pm2": "^7.1.4",
+    "qrcode": "1.5.4",
     "sharp": "^0.35.5",
     "smol-toml": "^1.9.0",
     "tiktoken": "^1.0.22",
@@ -95,6 +97,7 @@
     "@biomejs/biome": "2.5.14",
     "@types/express": "^5.0.6",
     "@types/node": "22.18.13",
+    "@types/qrcode": "^1.5.6",
     "json-schema-to-openai-typescript": "^0.3.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"

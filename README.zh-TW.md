@@ -9,42 +9,35 @@
 </p>
 
 <p align="center">
-  <strong>打造你自己的 ChatGPT Agent Workflow，不需要從零開始重做一套 Agent Runtime。</strong><br>
-  OpenChatX 是一個 batteries-included、可高度自訂的本機 Agent 平台：內建 Coding Agent 所需的檔案、Shell、電腦控制、MCP 聚合、Skills、Rules、Projects、Tasks、Subagents、跨對話 Summaries 等能力，再透過 Toolboxes 讓你自由改造 Agent 的工具、規則與工作流程；全部只需要一條官方 ChatGPT MCP 連線。
+  <strong>在 Gemini 對話中讀寫本機檔案、執行指令。</strong><br>
+  在 Gemini 選擇 <code>@OpenChatX</code>，就能查看專案、修改程式碼、跑測試，或把工作交給子代理。工具在你的電腦上執行，電腦和手機共用同一個 Dashboard，方便你查看進度和核准操作。
 </p>
 
 <p align="center">
-  <a href="https://github.com/WealthyV/openchatx-mcp/releases/latest"><strong>下載最新版</strong></a>
+  <a href="#連接到-gemini"><strong>連接 Gemini</strong></a> ·
+  <a href="#用-opentunnel-配對手機">配對手機</a> ·
+  <a href="https://github.com/WealthyV/openchatx-mcp/releases/latest">下載公開版</a>
 </p>
 
 > [!IMPORTANT]
-> OpenChatX 使用的是一般 **ChatGPT Chat** 的用量，**不會消耗 ChatGPT Work / Codex 的 Agent 額度**。就算 Work 或 Codex 額度已經用完，只要一般 Chat 還有可用額度，就可以繼續使用 OpenChatX。
+> 連接 Gemini 或掃碼配對手機需要 **OpenChatX v1.6.0 以上版本**。請在電腦上開啟 **設定 → 遠端配對 · OpenTunnel**。
 
 > [!CAUTION]
-> OpenChatX 會以你目前作業系統使用者的權限執行。已授權的 ChatGPT 可以執行指令、編輯檔案、使用已連接的 MCP Servers，並控制支援的應用程式。
+> OpenChatX 使用你目前的作業系統帳號權限。授權後，Gemini 可以執行指令、編輯檔案、使用已連接的 MCP 伺服器，並控制支援的應用程式。配對的手機也能變更 Dashboard 設定和核准操作。
 
-## 運作方式：官方 MCP，不是逆向工程
+## 選擇連線方式
 
-OpenChatX 使用 OpenAI **官方、文件化的 MCP 整合方式**。它不會逆向 ChatGPT、不會呼叫未公開的 ChatGPT 後端 API、不會重用瀏覽器 Session Cookie，也不會攔截 ChatGPT 的網路流量。
+先[安裝桌面版](#安裝桌面版)，再依需求選擇連線方式，可同時使用。遠端操作時，請保持電腦喚醒並讓 OpenChatX 持續執行。
 
-實際連線流程如下：
+| 想做什麼 | 連線方式 |
+| --- | --- |
+| [在 Gemini 使用工具](#連接到-gemini) | Gemini 自訂應用程式搭配 OpenTunnel，自動註冊 OAuth |
+| [用手機掃碼開啟 Dashboard](#用-opentunnel-配對手機) | 透過 OpenTunnel 配對手機瀏覽器，免裝 VPN |
+| [只在私人網路使用 Dashboard](#用-tailscale-從手機開啟-dashboard) | 電腦和手機安裝 Tailscale，加入同一個 tailnet |
 
-1. **OpenChatX 在你的電腦上執行標準 MCP Server**。
-2. **OpenAI 官方 `tunnel-client` 主動建立對外 HTTPS 連線**到 OpenAI Secure MCP Tunnel，因此不需要替本機 MCP Server 開放公開的 inbound port。
-3. **ChatGPT 透過官方 Developer Mode / MCP App 流程連上這條 Tunnel**。
-4. ChatGPT 呼叫工具時，Secure MCP Tunnel 會把 MCP Request 轉送到本機 OpenChatX，再透過同一條官方通道把 MCP Response 回傳。
-5. OpenChatX 再把請求路由到本機工具、電腦、已連接的 MCP Servers、Skills、Rules、Projects，或你明確設定的 Subagents。
+OpenChatX 也支援[連接 ChatGPT](#連接到-chatgpt)。
 
-ChatGPT 本身仍然是模型與 Planner；OpenChatX 是本機的工具與 Runtime Layer。OpenChatX 不會假冒 ChatGPT，也不會偷偷替 ChatGPT 呼叫隱藏的模型 API。
-
-OpenChatX Desktop 內設定的 Runtime API Key 只用於官方 Secure MCP Tunnel 的 Control Plane，並儲存在作業系統的 Credential Store。它不是從 ChatGPT 擷取出來的憑證，也不是繞過 ChatGPT 官方介面的手段。
-
-官方文件：
-
-- OpenAI Secure MCP Tunnel：https://developers.openai.com/api/docs/guides/secure-mcp-tunnels
-- ChatGPT Developer Mode and MCP apps：https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt
-
-## 優先：安裝 Desktop App
+## 安裝桌面版
 
 這是建議的使用方式。你**不需要**自己安裝 Node.js、npm、PM2 或 `tunnel-client`。
 
@@ -77,7 +70,112 @@ Windows on ARM 下載：
 
 https://github.com/WealthyV/openchatx-mcp/releases/latest
 
+## 連接到 Gemini
+
+完成配對後，就能在 Gemini 對話中選擇 `@OpenChatX`，使用電腦上的工具。OpenChatX 會自動註冊 OAuth，不必建立 Google Cloud 專案、安裝 VPN 或架設伺服器。若要讓子代理使用 Gemini 模型，請看[子代理與模型供應商](#subagents-與模型供應商)。
+
+### 1. 先開啟 Gemini 自訂應用程式
+
+用要連結的 Google 帳號開啟 [Gemini 連接器](https://gemini.google.com/apps)，按右上角「**＋ 自訂**」建立自訂應用程式。保留這個分頁，再回到電腦上的 OpenChatX。配對限時 **3 分鐘**，先開好表單可以節省時間。
+
+![Gemini 連接器右上角的「＋ 自訂」](docs/assets/gemini-apps.png)
+
+### 2. 在 OpenChatX 取得連線網址
+
+1. 開啟桌面版 Dashboard → **設定 → 遠端配對 · OpenTunnel**。若找不到這個區塊，請更新至 v1.6.0 以上版本。
+2. 按「**連接 Gemini**」。首次建立憑證可能需要兩分鐘。
+
+![在遠端配對按「連接 Gemini」](docs/assets/gemini-start.png)
+
+網址出現後按「**複製網址**」。保留這個畫面，稍後會用到六位數配對碼。下圖以圓點遮住私人網址和配對碼，請使用自己電腦上顯示的資料。
+
+![複製 MCP 網址，記下下方六位數配對碼的位置](docs/assets/gemini-copy.png)
+
+### 3. 在 Gemini 填入 MCP 伺服器資料
+
+回到剛才的表單，依下表填寫：
+
+| 欄位 | 填寫方式 |
+| --- | --- |
+| MCP 伺服器網址 | 貼上剛複製的完整 HTTPS 網址，保留結尾的 `/mcp` |
+| OAuth Client ID（進階設定） | 留空 |
+| OAuth Client Secret（進階設定） | 留空 |
+
+只需填網址。下圖展開「其他設定」供對照，**用戶端 ID 和用戶端密鑰都留空**。閱讀 Google 顯示的權限與風險提示，確認接受後按「繼續」。
+
+<img src="docs/assets/gemini-advanced.png" width="544" alt="Gemini MCP 伺服器網址與兩個留空的 OAuth 欄位">
+
+### 4. 輸入配對碼，再回到桌面核准
+
+1. **瀏覽器**：在 OpenChatX 授權頁確認網址列的網域與剛才複製的相同，再輸入桌面顯示的六位數配對碼，按 **Continue**。請勿把配對碼貼進 Gemini 對話。
+
+   ![在 OpenChatX 授權頁輸入配對碼](docs/assets/gemini-pin.png)
+
+2. **瀏覽器**：記下 `Check that` 後方的**第二組號碼**，這次只需核對。
+
+   ![瀏覽器顯示待核對的號碼](docs/assets/gemini-match.png)
+
+3. **桌面版**：核對兩邊的第二組號碼。一致才按「**號碼相同，允許**」。若不一致，請按「取消配對」。
+
+   ![桌面版核對號碼與允許按鈕](docs/assets/gemini-approve.png)
+
+4. **Gemini**：等工具清單同步完成，檢查工具與權限，將應用程式命名為 `OpenChatX`，按「**連結**」。
+
+### 5. 將「可執行的動作」全部設為「允許」
+
+回到 [Gemini 連接器](https://gemini.google.com/apps)，捲到「自訂應用程式」，點選剛連結的應用程式。圖中的名稱是 `Openchatx Mcp`，請以你剛才設定的名稱為準。
+
+<img src="docs/assets/gemini-list.png" width="425" alt="點選自訂應用程式中的 Openchatx Mcp">
+
+> [!WARNING]
+> 選「允許」後，Gemini 可直接呼叫工具執行指令、寫入或刪除檔案，無須逐次詢問。只在你信任的帳號和電腦上開啟。若希望每次先確認，可保留「一律詢問」。OpenChatX 本機的審批設定仍然有效。
+
+在「**可執行的動作**」找到「**寫入/刪除**」，按整組右側的下拉選單，選「**允許**」。
+
+![從寫入或刪除群組的下拉選單選取允許](docs/assets/gemini-permissions.png)
+
+展開群組，往下捲動，確認**每個工具**右側都顯示「允許」。如有例外，逐項改為「允許」。圖中的 30 是這次連結的工具數量，實際數量可能不同。
+
+![展開群組，確認 Start here、Bash、Terminal 等動作都顯示允許](docs/assets/gemini-tools.png)
+
+### 6. 在新對話測試連線
+
+在 Gemini 新對話輸入 `@`，從清單選擇 `OpenChatX`。在 Mac 上可以試試這個只讀取系統資訊的指令：
+
+> @OpenChatX 請用 `bash` 在我的 Mac 執行 `uname -sm`，只回覆指令輸出。
+
+Apple Silicon Mac 的預期結果是 `Darwin arm64`，Intel Mac 則是 `Darwin x86_64`。也可以在 Dashboard 查看這次 `bash` 呼叫的執行紀錄。
+
+<img src="docs/assets/gemini-chat.png" width="436" alt="Gemini 實測回覆 Darwin arm64">
+
+若配對逾時，請在桌面重新按「連接 Gemini」，並用新網址取代表單中的舊網址。若已配對但工具無法使用，先確認桌面顯示「通道已連線」，再看[管理 OpenTunnel 連線](#管理-opentunnel-連線)。
+
+Gemini 可能會分別詢問是否允許初始化和呼叫工具。每次允許前，請先核對指令和參數。同一組 Gemini 授權的對話共用一個 Runtime 工作階段，請避免在不同對話間混用敏感專案。
+
+## 用 OpenTunnel 配對手機
+
+1. 在電腦上開啟 **設定 → 遠端配對 · OpenTunnel → 配對手機**。
+2. 用手機相機掃描 QR Code，選擇日後要使用的瀏覽器開啟連結。
+3. 核對兩邊顯示的號碼。一致才在電腦按「號碼相同，允許」。
+4. 配對成功後，將瀏覽器開啟的 `/ui/` 頁面加入書籤。QR Code 只能使用一次。
+
+手機開啟的是**與桌面版、Tailscale 相同的 Dashboard**，可管理專案、核准操作和變更設定。即使目前沒有工作階段，也能直接進入總覽。手機入口不開放 `/mcp` 或本機配對管理功能。
+
+### 管理 OpenTunnel 連線
+
+OpenTunnel 預設關閉。每次開始配對，OpenChatX 會透過第三方 OpenTunnel 服務建立獨立的公開 HTTPS 網址。單憑網址無法呼叫工具或進入 Dashboard。請勿分享網址、QR Code 或配對碼。
+
+- **配對逾時**：請在電腦重新開始。配對成功、超過 3 分鐘或輸錯 5 次，配對窗口就會關閉。未通過驗證的請求不會觸發桌面授權提示。
+- **通道離線**：確認電腦已喚醒且能上網。Runtime 啟動時會自動恢復已授權的連線，必要時可在本機設定按「重試」。
+- **手機遺失或要切換 Google 帳號**：在電腦上對該連線按「撤銷授權」。每個 Runtime 只允許一組 Gemini 授權。撤銷會阻止後續存取，無法復原已執行的操作。
+- **已清除手機瀏覽器資料**：撤銷舊連線，再掃描新的 QR Code。手機瀏覽器授權有效 30 天。Gemini 存取權杖有效 15 分鐘，更新權杖每次輪替後有效 30 天。
+
 ## 連接到 ChatGPT
+
+> **額度提醒：** 目前觀察到，Plus、Pro 和 Business 方案的 ChatGPT 與 Codex 已[共用使用額度](https://help.openai.com/en/articles/20001625)，Instant 純文字聊天不計入。
+
+<details>
+<summary>選用：為 ChatGPT 設定 OpenAI Secure MCP Tunnel</summary>
 
 OpenChatX 使用 OpenAI Secure MCP Tunnel。Desktop App 已經內建本機 Runtime 與 `tunnel-client`，只需要設定一次 Tunnel。
 
@@ -159,6 +257,8 @@ Desktop App 會把 API Key 存在系統安全儲存區：
 - Tunnel 設定：https://platform.openai.com/settings/organization/tunnels
 - API Keys：https://platform.openai.com/settings/organization/api-keys
 
+</details>
+
 ## OpenChatX 提供什麼
 
 | 功能 | 用途 |
@@ -171,13 +271,13 @@ Desktop App 會把 API Key 存在系統安全儲存區：
 | AGENTS.md | 可直接編輯的 `start_here` Prompt 範本 |
 | Projects | 綁定主要與附加資料夾，依 Workspace 權限界線存取 |
 | Goals 與 Workflows | 追蹤較長時間的任務，組合可重複使用的工作流程 |
-| Summaries | 透過 UUID 將長時間工作交接到新的 ChatGPT 對話 |
+| Summaries | 用 UUID 在新對話中接續先前的工作 |
 | Subagents | 平行或巢狀執行獨立 Agent，查看進度、補充指導並管理審批 |
-| 模型供應商 | 設定 ChatGPT 帳號、Anthropic、Gemini、OpenAI、OpenAI 相容 API 或本地模型 |
+| 模型供應商 | 設定 Gemini、Anthropic、OpenAI、ChatGPT 帳號、OpenAI 相容 API 或本地模型 |
 | 權限管理 | 選擇存取模式、核准敏感操作，必要時暫停 Agent 存取 |
-| 手機版 Dashboard | 使用響應式介面，亦可透過私人 Tailscale 網路從手機存取 |
+| 手機版 Dashboard | 透過 OpenTunnel 掃碼配對，或經私人 Tailscale 網路操作同一個 Dashboard |
 | Capability Store | 安裝內建能力，或檢查後安裝 GitHub 社群能力 |
-| Dashboard | 管理 ChatGPT／Subagent 工作階段、暫存 Summaries、Tools、Skills、Rules、MCP、Projects 與系統狀態 |
+| Dashboard | 管理主代理與子代理的工作階段、暫存摘要、工具、Skills、Rules、MCP、專案與系統狀態 |
 | 多語系 | 英文、繁體中文、日文、俄文與越南文介面翻譯 |
 
 ### Subagents 與模型供應商
@@ -193,7 +293,7 @@ Subagents 能各自保有對話與執行紀錄，並使用已啟用的 OpenChatX
 手機可透過私人 Tailscale 網路使用響應式 Dashboard，不必把 MCP 對外公開：
 
 1. 自行在電腦與手機安裝 Tailscale，並連入同一個 tailnet。
-2. 在 **OpenChatX → Settings → General → Tailscale mobile access** 開啟功能，輸入這台電腦的 Tailscale IPv4。
+2. 在 **設定 → Tailscale 手機存取** 勾選「啟用私人網路 UI 存取」。OpenChatX 會自動偵測電腦的 Tailscale IPv4。
 3. 在手機開啟 `http://<TAILSCALE-IP>:8001/ui/`。若 Runtime 使用其他 Port，則將 `8001` 換成實際的 Runtime Port。
 
 OpenChatX 會自動分配內部代理 Port、管理 Tailscale Serve 轉送並在失去連線後嘗試恢復，不需要另外設定代理 Port。遠端只開放 `/ui`，不開放 `/mcp`。由於 Dashboard 也能進行管理操作，請用 tailnet 存取規則限制可連線的裝置。OpenChatX 不會代替使用者安裝或登入 Tailscale。詳細步驟請看 [Tailscale 手機存取](wiki/pages/operations/tailscale-mobile-access.md)。
@@ -202,7 +302,8 @@ OpenChatX 會自動分配內部代理 Port、管理 Tailscale Serve 轉送並在
 
 到 **Settings → Trust** 選擇 **Always Question**（執行操作前詢問）、**Allow Low Risk**（低風險操作可直接執行，較高風險操作需要審批）或 **Full Access**（略過一般審批限制，僅建議在可信任的電腦上使用）。審批可選單次允許、允許指定操作或拒絕。Dashboard 亦可暫停 Agent 存取，遇到擴充能力問題時可使用 Safe Mode 復原。這些權限與 ChatGPT MCP App 的授權是不同層次。
 
-### ChatGPT Pro 使用者：建議設定 Dot 偏好
+<details>
+<summary>選用：ChatGPT Pro 使用者的 Dot 偏好設定</summary>
 
 如果你的 ChatGPT Pro 帳號可以使用 Dots，建議請 Dot 將以下內容存成與 OpenChatX 協作時的使用者偏好。這是 **Dot 的工作方式建議**，不代表 OpenChatX 另有 Dot 專用 Listener 或 Tunnel；能使用哪些工具仍取決於實際連接與授權。
 
@@ -228,22 +329,24 @@ OpenChatX 會自動分配內部代理 Port、管理 Tailscale Serve 轉送並在
 - 可並行處理多個專案，需避免互相卡住；不得擅自推送、合併、部署或使用真實客戶資料。
 ```
 
+</details>
+
 ### MCP OAuth 登入與狀態
 
 遠端 MCP Server 需要登入時可透過 OAuth 授權，OpenChatX 會在 MCP 管理介面顯示授權提示與連線狀態。OAuth 憑證儲存在作業系統的安全儲存區，不會寫入 MCP 設定檔。Dashboard 也會區分「需要登入」與 Runtime 本身的故障。
 
-外部 MCP 與 Toolbox Tool Schema 採 lazy discovery，不會一開始全部塞進 ChatGPT Context。
+OpenChatX 會在需要時才載入外部 MCP 和 Toolbox 的工具定義，減少對話開始時占用的上下文。
 
 ## 跨對話 Summaries
 
-這是 OpenChatX 的核心差異化之一：長時間執行的 Agent 任務不需要跟著目前這個 ChatGPT 對話一起結束。當對話最終遇到 Context 過長限制時，OpenChatX 會提供交接層，不需要使用者自己重新整理整個任務背景。
+Gemini 對話變長時，可以先儲存工作摘要，再到新對話接著做。
 
 Agent 呼叫 `summarize` 時，OpenChatX 會在本機暫存兩部分：
 
 - 較舊 Context 的壓縮摘要；
 - 最近約 8k tokens 的有用對話，能保留原文時就另外保留。
 
-OpenChatX 接著回傳一個 UUID。開啟新的 ChatGPT 對話後，把這個 UUID 交給 Agent，`summarize` 就會把壓縮摘要與最近上下文一起取回；成功取出後，這份暫存摘要會自動刪除。
+OpenChatX 會回傳一個 UUID。在新的 Gemini 對話中選擇 `@OpenChatX`，貼上這個 UUID，`summarize` 就會取回摘要與最近的上下文。取回成功後，暫存摘要會自動刪除。
 
 Dashboard 也可以直接查看、建立、編輯、複製 UUID 或刪除暫存摘要。
 
@@ -307,7 +410,7 @@ Rules 可以和 Cursor `.mdc`、Claude Rules、`AGENTS.md` 匯入 / 匯出。
 
 ## 連接更多能力
 
-通常直接跟 ChatGPT 說就可以：
+在 Gemini 選擇 `@OpenChatX`，然後輸入：
 
 > 幫我把這個 MCP Server 加進 OpenChatX 並驗證能用。
 
@@ -319,7 +422,7 @@ Rules 可以和 Cursor `.mdc`、Claude Rules、`AGENTS.md` 匯入 / 匯出。
 
 ## 進階：不安裝 Desktop App
 
-只有在你想從 Source 手動執行時才需要這一段。
+以下步驟適用於從原始碼手動設定 ChatGPT Tunnel。若要[連接 Gemini](#連接到-gemini)，不必安裝 OpenAI `tunnel-client`。
 
 ### 需求
 
@@ -394,7 +497,8 @@ npm run desktop:windows:build:arm64
 
 - 只連接你信任的 MCP Servers。
 - Local MCP endpoint 應維持在 loopback。
-- 遠端連線請使用 OpenAI Secure MCP Tunnel。
+- ChatGPT 使用 OpenAI Secure MCP Tunnel。Gemini 和配對手機各自使用獨立的 OpenTunnel 網址。請勿將本機 Runtime 連接埠直接轉發到公開網路。
+- 取得有效 Gemini Bearer 權杖或已配對手機的 Session Cookie 的人也能使用該連線。若懷疑憑證外洩，請立即在本機撤銷授權。
 - Tool / Audit Logs 可能包含敏感輸入。
 - 詳細安全模型與回報方式請看 [SECURITY.md](SECURITY.md)。
 
