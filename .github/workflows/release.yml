@@ -10,6 +10,10 @@ on:
         description: Release tag to build and publish
         required: true
         type: string
+      rebuild_tag:
+        description: Build the existing release tag instead of the dispatch commit
+        default: false
+        type: boolean
       skip_validation:
         description: Skip the release tag/package validation step
         required: false
@@ -26,7 +30,7 @@ permissions:
 env:
   NODE_VERSION: 22.18.0
   RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-  RELEASE_REF: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.ref_name }}
+  RELEASE_REF: ${{ inputs.rebuild_tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
 
 jobs:
   validate:
@@ -151,8 +155,12 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-      - run: brew install ripgrep
       - run: npm ci
+      - name: Use the locked Intel macOS ripgrep binary
+        run: |
+          RG="$(node -p "require('@vscode/ripgrep').rgPath")"
+          "$RG" --version
+          dirname "$RG" >> "$GITHUB_PATH"
       - run: npm --prefix ui ci
       - run: npm run setup -- --config-only
       - name: Isolated test files
@@ -322,14 +330,14 @@ jobs:
             find . -type f ! -name SHA256SUMS.txt ! -name BUILD-INFO.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
             {
               echo "tag=$RELEASE_TAG"
-              echo "commit=$GITHUB_SHA"
+              echo "commit=$(git rev-parse HEAD)"
             } > BUILD-INFO.txt
           )
           mapfile -d '' assets < <(find release-assets -type f -print0)
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" "${assets[@]}" --clobber
           elif [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
-            gh release create "$RELEASE_TAG" "${assets[@]}" --target "$GITHUB_SHA" --generate-notes --title "OpenChatX $RELEASE_TAG"
+            gh release create "$RELEASE_TAG" "${assets[@]}" --target "$(git rev-parse HEAD)" --generate-notes --title "OpenChatX $RELEASE_TAG"
           else
             gh release create "$RELEASE_TAG" "${assets[@]}" --verify-tag --generate-notes --title "OpenChatX $RELEASE_TAG"
           fi
