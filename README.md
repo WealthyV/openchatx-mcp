@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <strong>Work with local files and run commands from Gemini.</strong><br>
-  Select <code>@OpenChatX</code> in Gemini to inspect a project, edit code, run tests, or delegate work to subagents. OpenChatX runs the tools on your computer. Review progress and approve actions from the same Dashboard on desktop and phone.
+  <strong>Use your Gemini web chat allowance to run an AI agent on your computer.</strong><br>
+  Select <code>@OpenChatX</code> in a Gemini chat to inspect a local project, edit code, run tests, and use the results to refine the fix. Review progress and approve actions from your desktop or phone.
 </p>
 
 <p align="center">
@@ -23,6 +23,18 @@
   <a href="https://m8ven.ai/mcp/xiaopuouo/openchatx-mcp"><img src="https://m8ven.ai/badge/mcp/xiaopuouo/openchatx-mcp?variant=verified" alt="M8ven Verified"></a>
   <a href="https://aiagentslisting.com/mcp/openchatx-mcp"><img src="https://aiagentslisting.com/openchatx-mcp/badge.svg?claim=53baf1ea1426fc1bdb3d1ead9e5a9ebc" alt="OpenChatX MCP on AI Agents Listing"></a>
 </p>
+
+## Have Gemini chat usage left? Use it to write code and run tests
+
+On Google AI Pro, we’ve observed that Gemini web chat and Antigravity track usage separately. If you reach your Antigravity limit and can still use `@OpenChatX` in Gemini on the web, you can **use your remaining chat allowance to keep working on local projects**.
+
+For example, try this in Gemini:
+
+> @OpenChatX Run the tests in my current project, find out why they fail, make the smallest fix, and rerun them. Tell me which files changed and which tests still fail. Don’t commit anything yet.
+
+Gemini decides what to do next. OpenChatX runs tools on your computer and sends the results back to the chat. You can leave Antigravity closed and skip copying code and terminal output back and forth.
+
+Check your account for your current allowance. See [Gemini Apps limits](https://support.google.com/gemini/answer/16275805?hl=en) and [Antigravity plans](https://antigravity.google/docs/plans).
 
 > [!IMPORTANT]
 > Gemini and phone pairing require **OpenChatX v1.6.0 or later**. Open **Settings → Remote pairing · OpenTunnel** to get started.

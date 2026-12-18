@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <strong>在 Gemini 對話中讀寫本機檔案、執行指令。</strong><br>
-  在 Gemini 選擇 <code>@OpenChatX</code>，就能查看專案、修改程式碼、跑測試，或把工作交給子代理。工具在你的電腦上執行，電腦和手機共用同一個 Dashboard，方便你查看進度和核准操作。
+  <strong>用 Gemini 網頁版的聊天額度，讓 AI Agent 在你的電腦上完成工作。</strong><br>
+  在 Gemini 對話中選擇 <code>@OpenChatX</code>，就能讓 Gemini 讀取本機專案、修改程式碼、執行測試，再根據結果繼續修正。你可以從電腦或手機查看進度、核准操作。
 </p>
 
 <p align="center">
@@ -18,6 +18,18 @@
   <a href="#用-opentunnel-配對手機">配對手機</a> ·
   <a href="https://github.com/WealthyV/openchatx-mcp/releases/latest">下載公開版</a>
 </p>
+
+## 聊天額度還有剩？用它來寫程式、跑測試
+
+目前在 Google AI Pro 上觀察到，Gemini 網頁聊天與 Antigravity 的額度分開計算。即使 Antigravity 已達上限，只要 Gemini 網頁版仍能使用 `@OpenChatX`，你就能**用剩下的聊天額度繼續處理本機專案**。
+
+例如，在 Gemini 輸入：
+
+> @OpenChatX 請在目前專案跑測試，找出失敗原因，做最小修改後重跑。告訴我改了哪些檔案、還有哪些測試沒通過。先不要提交。
+
+Gemini 負責決定下一步，OpenChatX 在你的電腦上執行工具，再把結果傳回對話。整個過程不必啟動 Antigravity，也不用來回複製程式碼和終端機輸出。
+
+實際可用額度請以帳號顯示的用量為準。參考：[Gemini 使用限制](https://support.google.com/gemini/answer/16275805?hl=zh-Hant) · [Antigravity 方案說明](https://antigravity.google/docs/plans)
 
 > [!IMPORTANT]
 > 連接 Gemini 或掃碼配對手機需要 **OpenChatX v1.6.0 以上版本**。請在電腦上開啟 **設定 → 遠端配對 · OpenTunnel**。
