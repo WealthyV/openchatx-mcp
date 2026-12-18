@@ -1,0 +1,39 @@
+# 更新紀錄：2026-12-18 17:59
+
+## 摘要
+
+發布 [OpenChatX 1.6.0](https://github.com/WealthyV/openchatx-mcp/releases/tag/v1.6.0)，支援從 Gemini 網頁對話呼叫本機工具，也能從手機掃碼登入完整 Dashboard。
+
+## 影響範圍
+
+- 前端：桌面設定、手機 Dashboard、五種語系的遠端配對提示。
+- 後端：OpenTunnel 連線、Gemini OAuth、手機工作階段、授權保存與撤銷。
+- 文件與發布：中英文 README、第三方授權聲明、Intel Mac 建置流程及下載校驗清單。
+
+## 變更內容
+
+### 新增
+
+- Gemini 可透過自訂應用程式連接本機 MCP 工具。支援 OAuth 自動註冊、PKCE、存取權杖更新與更新權杖輪替。
+- 手機使用一次性 QR Code 配對，核准後以有效期 30 天的安全 Cookie 存取 Dashboard。手機入口與 Gemini MCP 入口分開。
+- 桌面端可發起限時配對、核對號碼、檢查連線狀態、重試及撤銷授權。Runtime 啟動後自動恢復有效連線。
+
+### 調整
+
+- OpenTunnel 手機入口與桌面版、Tailscale 共用 Dashboard，提供總覽、工作階段、操作審批及設定管理。
+- 中英文 README 以 Gemini 網頁版為主要入口，加入 11 張教學圖片及權限風險說明。
+
+### 修正
+
+- Intel Mac 發行流程改用鎖定版本的 `@vscode/ripgrep`，並支援從既有版本標籤重新建置。
+- 修正 v1.6.0 校驗清單的 Windows 安裝檔路徑，核對 8 個發布檔案的 SHA-256 與 GitHub 提供的摘要一致。
+
+## 相容性與遷移
+
+- 既有 ChatGPT Secure MCP Tunnel 和 Tailscale 連線方式保留。安裝後重新開啟桌面 App，需要遠端配對時再從電腦設定啟用。
+
+## 注意事項
+
+- 同一 Runtime 的 Gemini 對話共用一組授權與工作階段。切換 Google 帳號前須先撤銷舊授權。
+- Gemini 可操作本機檔案與指令，手機可管理 Dashboard。請只授權可信任的帳號與裝置。
+- 完整升級說明請見 [v1.6.0 Release Notes](../releases/v1.6.0_ReleaseNotes.markdown)。

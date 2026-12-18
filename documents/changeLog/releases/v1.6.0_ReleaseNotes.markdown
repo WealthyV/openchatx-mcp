@@ -1,26 +1,40 @@
-# OpenChatX 1.6.0 — Gemini 與手機遠端配對
+# OpenChatX 1.6.0 — Release Notes
 
-在 Gemini 對話中選擇 `@OpenChatX`，就能讀寫本機檔案、執行指令、跑測試或使用已連接的 MCP 工具。手機掃碼配對後，也能在同一個 Dashboard 查看進度、核准操作和管理設定。
+## 摘要
 
-## 開始使用
+1.6.0 讓你用 Gemini 網頁版的聊天額度，透過 `@OpenChatX` 在電腦上完成工作。即使 Antigravity 已達上限，只要 Gemini 網頁版仍可使用自訂應用程式，就能繼續讀取專案、修改程式碼、執行測試，再依結果修正。手機掃碼配對後也能使用完整 Dashboard。
 
-安裝新版後，在電腦上開啟 **設定 → 遠端配對 · OpenTunnel**。
+## Added
 
-- **連接 Gemini**：複製 MCP 網址，在 Gemini 建立自訂應用程式。OAuth 用戶端欄位留空，依畫面輸入配對碼並核對號碼即可。不必自行申請 Google Cloud 憑證。Google 帳號須支援自訂應用程式。
-- **配對手機**：用手機掃描 QR Code，在電腦核對號碼並核准。手機可直接操作完整 Dashboard，不必安裝 VPN。
-- 既有的 ChatGPT Secure MCP Tunnel 和 Tailscale 連線方式仍可使用。
+- **Gemini 自訂應用程式**：在 Gemini 貼上完整 MCP 網址，OAuth 用戶端欄位留空。OpenChatX 自動註冊用戶端，透過 OAuth 授權碼與 PKCE 完成連線，不必自行申請 Google Cloud 憑證。
+- **手機 QR Code 配對**：免安裝 VPN。配對後可在手機查看工作階段、管理專案與工具、核准操作及變更設定。手機入口不開放 `/mcp` 或本機配對管理。
+- **遠端授權管理**：只能從電腦發起配對，限時 3 分鐘，配對碼輸錯 5 次即失效。核對兩端號碼後才可核准。已授權的連線會在 Runtime 啟動時自動恢復，可在電腦上重試或撤銷。
+
+## Changed
+
+- **Dashboard**：桌面版、Tailscale 和 OpenTunnel 手機入口共用同一套介面。即使沒有進行中的工作階段，手機也能直接開啟總覽。
+- **設定與教學**：遠端配對介面支援繁體中文、英文、日文、俄文與越南文。中英文 README 新增 11 張操作圖，涵蓋連線、權限設定和工具實測。
+
+## Fixed
+
+- **Intel Mac 發行建置**：改用專案鎖定的 `ripgrep` 執行檔，避免 Homebrew 從原始碼編譯相依套件導致建置逾時。
+- **下載校驗清單**：修正本次 `SHA256SUMS.txt` 內兩個 Windows 安裝檔的路徑，與 GitHub 下載檔名一致。
+
+## 升級注意事項
+
+- 安裝並重新開啟桌面 App，進入 **設定 → 遠端配對 · OpenTunnel**。既有 ChatGPT Secure MCP Tunnel 和 Tailscale 仍可使用。
+- OpenTunnel 預設關閉。開始配對時會透過第三方服務建立獨立的 HTTPS 網址。請勿分享連線網址、配對碼或 QR Code。
+- Google 帳號須支援自訂應用程式。每個 Runtime 只允許一組 Gemini 授權，同一授權的對話共用工作階段。切換帳號前請先撤銷舊授權。
+- 在 Gemini 將所有動作設為「允許」會略過逐次詢問，包括執行指令、寫入和刪除檔案。配對手機也有管理權限，請只配對可信任的帳號與裝置。
 
 [Gemini 圖文教學](https://github.com/WealthyV/openchatx-mcp/blob/v1.6.0/README.zh-TW.md#連接到-gemini) · [手機配對教學](https://github.com/WealthyV/openchatx-mcp/blob/v1.6.0/README.zh-TW.md#用-opentunnel-配對手機) · [English setup guide](https://github.com/WealthyV/openchatx-mcp/blob/v1.6.0/README.md#connect-openchatx-to-gemini)
 
-## 授權與安全
+## 版本資訊
 
-OpenTunnel 預設關閉。開始配對時會透過第三方服務建立獨立的 HTTPS 網址。配對限時 3 分鐘，輸錯 5 次即失效。已授權的連線會在啟動時自動恢復，可從電腦撤銷。
-
-請只配對可信任的帳號與裝置。Gemini 的「允許」可略過逐次詢問，包括執行指令、寫入和刪除檔案。手機也有管理權限。請勿分享連線網址、配對碼或 QR Code。
-
-## 下載
-
-- macOS：Apple Silicon 選 `arm64.dmg`，Intel 選 `x64.dmg`。
+- Version: 1.6.0
+- Base: v1.5.0
+- Platforms: macOS arm64 / x64、Windows arm64 / x64
+- macOS：Apple Silicon 選 `arm64.dmg`，Intel 選 `x64.dmg`。兩者均已簽章並完成 Apple 公證。
 - Windows：一般電腦選 `Setup-x64.exe`，ARM 裝置選 `Setup-arm64.exe`。Windows 版本未簽章，可能出現 SmartScreen 提示。
 - 可使用 `SHA256SUMS.txt` 核對下載檔案。
 
