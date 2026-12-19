@@ -27,14 +27,25 @@ const entrySchema = z.object({
   bundle: z.string().min(1),
   tags: z.array(z.string().min(1)).default([]),
 })
-const recommendedMcpSchema = z.object({
-  id: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/u),
-  name: z.string().min(1),
-  description: z.string().min(1),
-  publisher: z.string().min(1),
-  repository: z.string().regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u),
-  tags: z.array(z.string().min(1)).default([]),
-})
+const recommendedMcpSchema = z
+  .object({
+    id: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/u),
+    name: z.string().min(1),
+    description: z.string().min(1),
+    publisher: z.string().min(1),
+    repository: z
+      .string()
+      .regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u)
+      .optional(),
+    url: z
+      .url()
+      .refine((value) => value.startsWith("https://"), "URL must use https")
+      .optional(),
+    tags: z.array(z.string().min(1)).default([]),
+  })
+  .refine((entry) => entry.repository !== undefined || entry.url !== undefined, {
+    message: "Recommended MCP entries need a repository or a remote URL.",
+  })
 const catalogSchema = z.object({
   entries: z.array(entrySchema),
   recommended_mcps: z.array(recommendedMcpSchema).default([]),
@@ -106,8 +117,9 @@ export interface RecommendedMcp {
   name: string
   description: string
   publisher: string
-  repository: string
-  repositoryUrl: string
+  repository?: string
+  repositoryUrl?: string
+  url?: string
   tags: string[]
 }
 
@@ -212,7 +224,7 @@ export class CapabilityStoreService {
     const catalog = await this.loadCatalog()
     return catalog.recommended_mcps.map((entry) => ({
       ...entry,
-      repositoryUrl: `https://github.com/${entry.repository}`,
+      ...(entry.repository ? { repositoryUrl: `https://github.com/${entry.repository}` } : {}),
     }))
   }
 
