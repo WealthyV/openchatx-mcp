@@ -152,8 +152,9 @@ export interface RecommendedMcp {
   name: string
   description: string
   publisher: string
-  repository: string
-  repositoryUrl: string
+  repository?: string
+  repositoryUrl?: string
+  url?: string
   tags: string[]
 }
 

@@ -33,6 +33,14 @@
       "publisher": "ahujasid",
       "repository": "ahujasid/mcp-for-blender",
       "tags": ["blender", "3d", "modeling", "rendering"]
+    },
+    {
+      "id": "floo",
+      "name": "Floo",
+      "description": "Build and run production web apps with your agent: hosting, Postgres, auth, scheduled jobs, and storage, managed through MCP.",
+      "publisher": "Floo",
+      "url": "https://api.getfloo.com/mcp",
+      "tags": ["hosting", "postgres", "deployment", "web-apps", "cloud"]
     }
   ]
 }
